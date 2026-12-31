@@ -1,4 +1,5 @@
-name: Build Strada Android APK
+
+name: Build Strada Live Launcher APK
 
 on:
   workflow_dispatch:
@@ -18,7 +19,7 @@ jobs:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
-      - name: Checkout Strada
+      - name: Checkout repository
         uses: actions/checkout@v5
 
       - name: Setup Node.js
@@ -44,18 +45,45 @@ jobs:
         run: |
           npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
 
-      - name: Create Capacitor config
+      - name: Create live website launcher
         run: |
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.strada.passosera",
-            "appName": "Strada",
-            "webDir": "dist"
-          }
+          mkdir -p www
+          cat > www/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+            <meta name="theme-color" content="#101514">
+            <title>Strada — Passo Sera</title>
+            <style>
+              html,body {
+                margin:0;
+                width:100%;
+                height:100%;
+                background:#101514;
+                overflow:hidden;
+              }
+            </style>
+          </head>
+          <body>
+            <p>Opening Strada — Passo Sera…</p>
+          </body>
+          </html>
           EOF
 
-      - name: Build Strada
-        run: npm run build
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.strada.passosera.live",
+            "appName": "Strada Passo Sera",
+            "webDir": "www",
+            "server": {
+              "url": "https://stradagane.com",
+              "cleartext": false,
+              "allowNavigation": ["stradagane.com", "*.stradagane.com"]
+            }
+          }
+          EOF
 
       - name: Generate Android project
         run: |
@@ -70,7 +98,6 @@ jobs:
 
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-
           pattern = r'(<activity\b[^>]*android:name="[^"]*MainActivity"[^>]*)(>)'
           s, count = re.subn(
               pattern,
@@ -94,7 +121,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Strada-Android-APK
+          name: Strada-Live-Launcher-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
