@@ -27,15 +27,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: "8.11.1"
-          cache-provider: basic
-
-      - name: Create native GeckoView project
+      # Create project BEFORE configuring Gradle
+      - name: Create Android project
         shell: bash
         run: |
           mkdir -p app/src/main/java/com/strada/passosera/gecko
@@ -205,6 +203,12 @@ jobs:
           }
           EOF
 
+      # Gradle setup now runs AFTER build.gradle exists
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.11.1"
+
       - name: Build Gecko APK
         run: gradle --no-daemon --stacktrace assembleDebug
 
@@ -214,7 +218,7 @@ jobs:
           ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload Gecko APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
           name: Strada-Gecko-Edition-APK
           path: app/build/outputs/apk/debug/app-debug.apk
