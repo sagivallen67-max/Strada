@@ -1,3 +1,4 @@
+
 import {clamp} from './route.js'
 import {icon} from './icons.js'
 
@@ -8,6 +9,7 @@ function pedal(gas){
   return '<button class="pedal" aria-label="'+(gas?'Accelerate':'Brake or reverse')+'" data-hold="'+(gas?'throttle':'brake')+'">'+
     '<svg viewBox="0 0 '+(gas?'46 72':'58 49')+'" fill="none" stroke="currentColor" aria-hidden="true">'+paths+'</svg></button>'
 }
+
 export function touchLayout(){
   return '<div id="touch">'+
     '<div class="touchSteer">'+
@@ -17,26 +19,33 @@ export function touchLayout(){
       '<button data-hold="right" aria-label="Steer right">'+icon('arrow',30)+'</button>'+
     '</div>'+
     '<div class="touchShift" id="paddles" hidden><button data-do="downshift" aria-label="Shift down">−</button><button data-do="upshift" aria-label="Shift up">+</button></div>'+
-    '<div class="touchDrive"><button data-hold="hand" aria-label="Handbrake">'+icon('brake',24)+'</button>'+pedal(false)+pedal(true)+'</div>'+
+    '<div class="touchDrive">'+
+      '<button class="startEngine" data-do="startEngine" aria-label="Start engine">'+icon('power',20)+'</button>'+
+      '<button data-hold="hand" aria-label="Handbrake">'+icon('brake',24)+'</button>'+
+      pedal(false)+pedal(true)+
+    '</div>'+
     '</div>'
 }
+
 export function setTouch(root,p){
   root.classList.toggle('steerButtons',p.steering===1)
   root.classList.toggle('leftPedals',!!p.leftPedals)
   root.dataset.size=p.controlSize??1
   root.dataset.contrast=p.contrast??1
 }
+
 export function steeringAt(position,reach){
   const x=clamp(position/([.54,.715,.89][reach]??.715),-1,1)
   return Math.sign(x)*Math.pow(clamp((Math.abs(x)-.048)/.952,0,1),1.35)
 }
+
 const pedalGroup=['throttle','brake']
 const steerGroup=['right','left']
+
 function press(node,on){
   if(node)node.classList.toggle('pressed',on)
 }
-// Bind each finger to one control group for its lifetime. A thumb can roll
-// from accelerator to brake without releasing steering, and vice versa.
+
 export class TouchDeck{
   constructor(prefs){
     this.prefs=prefs
@@ -81,7 +90,6 @@ export class TouchDeck{
       break
     }
     if(pedalGroup.includes(c.type)){
-      // Tap for full power. Pull the pedal toward you to feather the input.
       c.level=clamp(1-Math.max(0,e.clientY-c.y0-7)/56,.08,1)
       c.node.style.setProperty('--travel',c.level.toFixed(2))
     }
