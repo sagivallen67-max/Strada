@@ -1,5 +1,5 @@
 
-name: Build Strada Gecko Edition APK
+name: Build Strada Gecko Edition
 
 on:
   workflow_dispatch:
@@ -16,31 +16,27 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.11.1"
+          cache-provider: basic
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
-        run: |
-          sdkmanager --licenses || true
-          sdkmanager \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
-
-      - name: Create Android project
+      - name: Create native GeckoView project
+        shell: bash
         run: |
           mkdir -p app/src/main/java/com/strada/passosera/gecko
           mkdir -p app/src/main/res/values
@@ -86,7 +82,7 @@ jobs:
 
           android {
               namespace 'com.strada.passosera.gecko'
-              compileSdk 36
+              compileSdk 35
 
               defaultConfig {
                   applicationId 'com.strada.passosera.gecko'
@@ -110,12 +106,10 @@ jobs:
           cat > app/src/main/res/values/styles.xml <<'EOF'
           <resources>
               <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-                  <item name="android:fontFamily">sans</item>
-                  <item name="android:windowActionModeOverlay">true</item>
-                  <item name="android:colorAccent">#ffffff</item>
-                  <item name="android:windowLightStatusBar">false</item>
-                  <item name="android:navigationBarColor">#000000</item>
+                  <item name="android:windowBackground">#000000</item>
                   <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+                  <item name="android:windowLightStatusBar">false</item>
               </style>
           </resources>
           EOF
@@ -153,6 +147,7 @@ jobs:
           import android.app.Activity;
           import android.os.Bundle;
           import android.view.View;
+
           import org.mozilla.geckoview.GeckoRuntime;
           import org.mozilla.geckoview.GeckoSession;
           import org.mozilla.geckoview.GeckoView;
@@ -211,10 +206,15 @@ jobs:
           EOF
 
       - name: Build Gecko APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK
+        run: |
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload Gecko APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Strada-Gecko-Edition-APK
           path: app/build/outputs/apk/debug/app-debug.apk
