@@ -303,6 +303,17 @@ export class Strada {
       this.audio.cue('confirm')
       this.menu.show(name)
     }
+
+    // Start engine button
+    if(name==='startEngine'){
+      if(!s.started){
+        s.started=true
+        s.event('start')
+      }
+      this.invalidate()
+      return
+    }
+
     if(name==='sound'){
       p.muted=!p.muted
       this.applyPrefs()
